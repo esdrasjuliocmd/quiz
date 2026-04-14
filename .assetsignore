@@ -1,0 +1,21 @@
+# Arquivos ignorados no upload de assets (Workers Assets)
+# Equivalente ao .gitignore para o deploy
+
+# Cache e arquivos temporários do Wrangler
+.wrangler/
+
+# Arquivos de desenvolvimento — não precisam estar públicos
+dev/
+*.ps1
+launch-test.html
+launch-test.ps1
+
+# Arquivos de configuração e build
+wrangler.toml
+worker.js
+*.map
+
+# Dados brutos e documentos internos
+perguntas.json
+Controle_Cartas_Profecias.docx
+cartas_profecias.json

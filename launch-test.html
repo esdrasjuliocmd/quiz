@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🚀 Lançador — Show Quiz</title>
+  <style>
+    :root {
+      --fundo:   #020C1B;
+      --painel:  #071428;
+      --borda:   #1a3a6b;
+      --ouro:    #F0AD4E;
+      --laranja: #F47920;
+      --verde:   #27AE60;
+      --branco:  #FFFFFF;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      background: var(--fundo);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      background: var(--painel);
+      border: 1px solid var(--borda);
+      border-radius: 20px;
+      padding: 32px;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+    h1 { font-size: 22px; font-weight: 900; color: var(--ouro); margin-bottom: 4px; }
+    .sub { font-size: 13px; color: rgba(255,255,255,.45); margin-bottom: 24px; }
+
+    .room-row {
+      display: flex; gap: 10px; margin-bottom: 20px; align-items: center;
+    }
+    label { font-size: 12px; font-weight: 700; color: rgba(255,255,255,.5);
+            text-transform: uppercase; letter-spacing: .08em; white-space: nowrap; }
+    input {
+      flex: 1; background: rgba(255,255,255,.07);
+      border: 1px solid var(--borda); border-radius: 10px;
+      color: var(--branco); font-size: 16px; font-weight: 800;
+      padding: 10px 14px; outline: none; letter-spacing: .06em;
+    }
+    input:focus { border-color: var(--ouro); }
+
+    .abas { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+    .aba {
+      display: flex; align-items: center; gap: 12px;
+      background: rgba(255,255,255,.05); border: 1px solid var(--borda);
+      border-radius: 12px; padding: 12px 16px;
+    }
+    .aba-icon { font-size: 22px; flex-shrink: 0; }
+    .aba-info { flex: 1; }
+    .aba-nome  { font-size: 14px; font-weight: 800; color: var(--branco); }
+    .aba-url   { font-size: 11px; color: rgba(255,255,255,.35); margin-top: 2px; word-break: break-all; }
+    .aba-qtd   { font-size: 11px; font-weight: 700; color: rgba(255,255,255,.35); }
+
+    .players-row {
+      display: flex; gap: 8px; margin-bottom: 20px; align-items: center;
+    }
+    .players-row label { white-space: nowrap; }
+    .players-row input { max-width: 70px; text-align: center; }
+    .players-row span  { font-size: 12px; color: rgba(255,255,255,.4); }
+
+    .btn-launch {
+      width: 100%; padding: 18px;
+      background: linear-gradient(135deg, var(--laranja), var(--ouro));
+      border: none; border-radius: 14px;
+      font-size: 18px; font-weight: 900; color: var(--fundo);
+      cursor: pointer; letter-spacing: -.01em;
+      transition: filter .15s, transform .1s;
+    }
+    .btn-launch:hover  { filter: brightness(1.1); }
+    .btn-launch:active { transform: scale(.98); }
+
+    .hint {
+      margin-top: 14px; text-align: center;
+      font-size: 11px; color: rgba(255,255,255,.25);
+      line-height: 1.5;
+    }
+
+    .base-row {
+      display: flex; gap: 8px; align-items: center; margin-bottom: 16px;
+    }
+    .base-row label { white-space: nowrap; }
+    .base-row input { font-size: 13px; font-weight: 500; letter-spacing: 0; }
+
+    .toggle {
+      font-size: 12px; color: var(--ouro); cursor: pointer; text-decoration: underline;
+      margin-bottom: 16px; display: inline-block;
+    }
+  </style>
+</head>
+<body>
+<div class="card">
+  <h1>🚀 Lançador de Teste</h1>
+  <p class="sub">Show Quiz — Desafio Bíblico do Pingão</p>
+
+  <!-- Base URL -->
+  <div class="base-row">
+    <label>Base URL</label>
+    <input id="baseUrl" value="https://quiz.desafiodopingao.com.br" />
+  </div>
+
+  <!-- Sala -->
+  <div class="room-row">
+    <label>Sala</label>
+    <input id="roomName" value="TESTE" maxlength="10" />
+  </div>
+
+  <!-- Jogadores simulados -->
+  <div class="players-row">
+    <label>Jogadores</label>
+    <input id="numPlayers" type="number" value="2" min="1" max="6" />
+    <span>abas de jogador (máx 6)</span>
+  </div>
+
+  <!-- Preview das abas -->
+  <div class="abas" id="abas-preview">
+    <div class="aba">
+      <span class="aba-icon">🎛️</span>
+      <div class="aba-info">
+        <div class="aba-nome">Anfitrião</div>
+        <div class="aba-url" id="url-host">—</div>
+      </div>
+    </div>
+    <div class="aba">
+      <span class="aba-icon">📺</span>
+      <div class="aba-info">
+        <div class="aba-nome">TV</div>
+        <div class="aba-url" id="url-tv">—</div>
+      </div>
+    </div>
+    <div class="aba">
+      <span class="aba-icon">👥</span>
+      <div class="aba-info">
+        <div class="aba-nome">Jogadores</div>
+        <div class="aba-url" id="url-players">—</div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-launch" onclick="launch()">▶ Abrir todas as abas agora</button>
+
+  <p class="hint">
+    O browser pode bloquear pop-ups na primeira vez.<br>
+    Clique em "Permitir pop-ups" quando aparecer o aviso.
+  </p>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+
+  function urls() {
+    const base = $('baseUrl').value.replace(/\/$/, '');
+    const room = encodeURIComponent($('roomName').value || 'TESTE');
+    const n    = parseInt($('numPlayers').value) || 2;
+    return { base, room, n };
+  }
+
+  function updatePreview() {
+    const { base, room, n } = urls();
+    $('url-host').textContent    = `${base}/host.html?room=${room}`;
+    $('url-tv').textContent      = `${base}/tv.html?room=${room}`;
+    $('url-players').textContent = `${n}x ${base}/player.html?room=${room}&name=JogadorN`;
+  }
+
+  function launch() {
+    const { base, room, n } = urls();
+    // Abre host e TV
+    window.open(`${base}/host.html?room=${room}`, '_blank');
+    window.open(`${base}/tv.html?room=${room}`,   '_blank');
+    // Abre N abas de jogadores
+    for (let i = 1; i <= n; i++) {
+      window.open(`${base}/player.html?room=${room}&name=Jogador${i}`, '_blank');
+    }
+  }
+
+  // Atualiza preview ao digitar
+  ['baseUrl','roomName','numPlayers'].forEach(id =>
+    $(id).addEventListener('input', updatePreview)
+  );
+  updatePreview();
+</script>
+</body>
+</html>

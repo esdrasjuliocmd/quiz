@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Show Quiz — Anfitrião</title>
+  <style>
+    :root {
+      --azul:    #1E3A5F;
+      --medio:   #4A6DA7;
+      --ouro:    #F0AD4E;
+      --laranja: #F47920;
+      --verde:   #2ECC71;
+      --vermelho:#E74C3C;
+      --branco:  #FFFFFF;
+      --fundo:   #f0f2f5;
+    }
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html, body {
+      height:100%; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+      background:var(--fundo); color:var(--azul); -webkit-font-smoothing:antialiased;
+    }
+
+    /* ── Barra do topo ── */
+    .topbar {
+      background:linear-gradient(135deg,var(--azul),var(--medio));
+      color:var(--branco); padding:14px 16px;
+      display:flex; align-items:center; justify-content:space-between;
+      gap:10px;
+    }
+    .topbar h1 { font-size:15px; font-weight:800; }
+    .topbar-jogo { font-size:18px; font-weight:900; color:var(--ouro); letter-spacing:0.06em; }
+    #conn { font-size:11px; font-weight:700; padding:4px 10px; border-radius:999px;
+            background:var(--vermelho); color:var(--branco); transition:background .3s; flex-shrink:0; }
+    #conn.on { background:var(--verde); }
+
+    /* ── Scroll ── */
+    .page { height:calc(100vh - 54px); overflow-y:auto; -webkit-overflow-scrolling:touch;
+            padding:16px; display:flex; flex-direction:column; gap:14px; }
+
+    /* ── Card ── */
+    .card { background:var(--branco); border-radius:18px; padding:18px;
+            box-shadow:0 2px 12px rgba(0,0,0,0.08); }
+    .label { font-size:10px; font-weight:700; text-transform:uppercase;
+             letter-spacing:0.12em; color:#8a9ab0; margin-bottom:10px; }
+
+    /* ═══════════════════════════════════════════════
+       TELA INICIAL — CRIAR JOGO
+    ═══════════════════════════════════════════════ */
+    #screen-criar {
+      display:flex; flex-direction:column; align-items:center;
+      justify-content:center; gap:20px;
+      min-height:calc(100vh - 54px - 32px);
+      padding:24px 16px;
+    }
+
+    .criar-logo {
+      width:90px; height:90px; border-radius:50%;
+      background:linear-gradient(135deg, var(--laranja), var(--ouro));
+      display:flex; align-items:center; justify-content:center;
+      font-size:48px;
+      box-shadow:0 8px 32px rgba(244,121,32,.4);
+      animation:logoPulse 2.4s ease-in-out infinite;
+    }
+    @keyframes logoPulse {
+      0%,100% { transform:scale(1);   box-shadow:0 8px 32px rgba(244,121,32,.4); }
+      50%     { transform:scale(1.07); box-shadow:0 12px 48px rgba(244,121,32,.65); }
+    }
+
+    .criar-titulo {
+      text-align:center;
+    }
+    .criar-titulo h2 {
+      font-size:26px; font-weight:900; color:var(--azul); margin-bottom:4px;
+    }
+    .criar-titulo p {
+      font-size:14px; color:#8a9ab0; font-weight:500; line-height:1.5;
+    }
+
+    .btn-criar {
+      width:100%; max-width:340px;
+      padding:22px; border-radius:18px; border:none;
+      font-size:22px; font-weight:900; cursor:pointer;
+      background:linear-gradient(135deg, var(--laranja), var(--ouro));
+      color:var(--azul);
+      box-shadow:0 6px 24px rgba(244,121,32,.45);
+      transition:filter .15s, transform .12s;
+      letter-spacing:-.01em;
+    }
+    .btn-criar:active { transform:scale(0.97); filter:brightness(.95); }
+
+    /* ═══════════════════════════════════════════════
+       CARD DO JOGO CRIADO — nome da fruta + links
+    ═══════════════════════════════════════════════ */
+    #screen-jogo { display:none; flex-direction:column; gap:14px; }
+    #screen-jogo.visible { display:flex; }
+
+    .jogo-nome-card {
+      background:linear-gradient(135deg, var(--azul), var(--medio));
+      border-radius:18px; padding:20px;
+      text-align:center;
+      box-shadow:0 4px 20px rgba(30,58,95,.35);
+    }
+    .jogo-nome-label {
+      font-size:11px; font-weight:700; color:rgba(255,255,255,.55);
+      text-transform:uppercase; letter-spacing:.14em; margin-bottom:6px;
+    }
+    .jogo-nome-fruta {
+      font-size:46px; font-weight:900; color:var(--ouro);
+      letter-spacing:.04em; line-height:1.1;
+      animation:frutaPop .45s cubic-bezier(.175,.885,.32,1.275) both;
+    }
+    @keyframes frutaPop { from{transform:scale(.4);opacity:0} to{transform:scale(1);opacity:1} }
+    .jogo-nome-emoji {
+      font-size:36px; display:block; margin-top:4px;
+    }
+
+    /* Links de compartilhamento */
+    .share-grid {
+      display:grid; grid-template-columns:1fr 1fr; gap:10px;
+    }
+    .share-btn {
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      gap:6px; padding:14px 10px; border-radius:14px; border:none;
+      font-weight:800; cursor:pointer; transition:filter .15s, transform .12s;
+    }
+    .share-btn:active { transform:scale(.97); filter:brightness(.9); }
+    .share-icon { font-size:26px; }
+    .share-lbl  { font-size:12px; letter-spacing:.03em; }
+
+    .share-jogador {
+      background:linear-gradient(135deg, #27AE60, #1a7a44);
+      color:#fff;
+    }
+    .share-tv {
+      background:linear-gradient(135deg, #8E44AD, #5e2d73);
+      color:#fff;
+    }
+    .share-link {
+      background:var(--fundo); border:2px solid #d0d8e8;
+      border-radius:12px; padding:10px 14px;
+      display:flex; align-items:center; gap:10px;
+    }
+    .share-link-txt {
+      flex:1; font-size:12px; color:#6a8aab; font-weight:600;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .btn-copy-link {
+      background:var(--azul); color:#fff; border:none;
+      border-radius:8px; padding:6px 12px;
+      font-size:11px; font-weight:800; cursor:pointer; flex-shrink:0;
+      transition:background .2s;
+    }
+    .btn-copy-link:hover { background:var(--medio); }
+
+    /* ── Jogadores ── */
+    #players-wrap { display:flex; flex-wrap:wrap; gap:8px; min-height:32px; }
+    .chip { background:var(--fundo); border-radius:999px; padding:7px 16px;
+            font-size:15px; font-weight:700; color:var(--azul); }
+    .chip.winner { background:var(--laranja); color:var(--branco); }
+    .empty { font-size:14px; color:#bbb; font-style:italic; }
+
+    /* ── Botão grande ── */
+    .big-btn {
+      width:100%; padding:20px; border-radius:16px; border:none;
+      font-size:20px; font-weight:900; cursor:pointer; letter-spacing:-0.01em;
+      transition:filter .15s, transform .1s;
+    }
+    .big-btn:active { transform:scale(0.97); }
+    .big-btn:disabled { opacity:0.35; cursor:default; transform:none; }
+
+    .btn-start  { background:linear-gradient(135deg,var(--laranja),var(--ouro)); color:var(--azul); }
+    .btn-buzz   { background:linear-gradient(135deg,var(--azul),var(--medio)); color:var(--branco); }
+
+    /* ── Barra do buzzer — sticky no topo do card ── */
+    #buzz-barra {
+      display:none;
+      position:sticky; top:0; z-index:20;
+      margin:-20px -20px 18px -20px;
+      padding:14px 18px 16px;
+      background:linear-gradient(135deg,#CC2200,#E85000,#FF6500);
+      border-radius:16px 16px 0 0;
+      text-align:center;
+      box-shadow:0 6px 28px rgba(232,80,0,.55);
+      transition:background .3s, box-shadow .3s;
+    }
+    #card-pergunta.visible #buzz-barra { display:block; }
+    #buzz-barra.pronto {
+      animation:buzzGlow 1.1s ease-in-out infinite;
+    }
+    @keyframes buzzGlow {
+      0%,100% { box-shadow:0 6px 28px rgba(232,80,0,.5); }
+      50%      { box-shadow:0 6px 50px rgba(232,80,0,.95),
+                            0 0 0 10px rgba(232,80,0,.22); }
+    }
+    #buzz-barra.fechado {
+      background:linear-gradient(135deg,#1a2c5e,#0d1840);
+      box-shadow:none; animation:none;
+    }
+    #btn-buzz-topo {
+      width:100%; padding:18px 12px; border:none;
+      border-radius:12px;
+      background:rgba(255,255,255,.18);
+      border:2px solid rgba(255,255,255,.25);
+      font-size:24px; font-weight:900; color:#fff;
+      cursor:pointer; letter-spacing:.03em;
+      transition:transform .1s, background .15s;
+    }
+    #btn-buzz-topo:active  { transform:scale(.96); background:rgba(255,255,255,.28); }
+    #btn-buzz-topo:disabled { opacity:.4; cursor:default; transform:none; }
+    #buzz-barra-hint {
+      font-size:11px; color:rgba(255,255,255,.7);
+      margin-top:7px; font-weight:600; letter-spacing:.07em; text-transform:uppercase;
+    }
+    .btn-next   { background:var(--fundo); color:var(--azul); border:2px solid var(--medio); font-size:17px; }
+    .btn-end    { background:transparent; color:var(--vermelho); border:2px solid var(--vermelho); font-size:15px; padding:14px; }
+
+    /* ── Acertou / Errou ── */
+    .result-row { display:none; gap:12px; }
+    .result-row.visible { display:flex; }
+    .result-row button { flex:1; padding:20px 10px; border-radius:14px; border:none;
+                         font-size:19px; font-weight:900; cursor:pointer; }
+    .result-row button:active { filter:brightness(.9); }
+    #btn-correct { background:var(--verde);    color:var(--branco); }
+    #btn-wrong   { background:var(--vermelho); color:var(--branco); }
+
+    /* ── Card da pergunta ── */
+    #card-pergunta { display:none; }
+    #card-pergunta.visible { display:block; }
+
+    /* Caixa da pergunta */
+    .pergunta-box {
+      background:linear-gradient(135deg, #162060, #0d1840);
+      border-radius:14px; padding:16px 18px; margin-bottom:14px;
+    }
+    .pergunta-label { font-size:11px; font-weight:700; color:rgba(255,255,255,.55);
+                      text-transform:uppercase; letter-spacing:.10em; margin-bottom:6px; }
+    .pergunta-texto { font-size:17px; font-weight:800; color:#fff; line-height:1.4; }
+
+    /* Caixa da resposta correta */
+    .resposta-box {
+      background:linear-gradient(135deg, #1a6e3a, #0d4523);
+      border-radius:14px; padding:14px 18px; margin-bottom:14px; text-align:center;
+    }
+    .resposta-label { font-size:11px; font-weight:700; color:rgba(255,255,255,.60);
+                      text-transform:uppercase; letter-spacing:.10em; margin-bottom:4px; }
+    .resposta-letra { font-size:42px; font-weight:900; color:#4EE880;
+                      letter-spacing:-.02em; line-height:1; }
+    .resposta-texto { font-size:20px; font-weight:900; color:var(--branco);
+                      line-height:1.2; margin-top:4px; }
+    .categoria-tag  { font-size:12px; color:rgba(255,255,255,.60); margin-top:6px; }
+
+    /* Opções no host */
+    .opcoes-host { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px; }
+    .op-host {
+      background:var(--fundo); border-radius:10px; padding:10px 12px;
+      display:flex; align-items:center; gap:8px;
+      border:2px solid transparent; font-size:14px; font-weight:700; color:var(--azul);
+    }
+    .op-host.correta { background:#d4f5e2; border-color:var(--verde); color:#1a6e3a; }
+    .op-host .op-l {
+      width:28px; height:28px; border-radius:50%; flex-shrink:0;
+      background:var(--azul); color:var(--branco);
+      display:flex; align-items:center; justify-content:center;
+      font-size:13px; font-weight:900;
+    }
+    .op-host.correta .op-l { background:var(--verde); }
+
+    /* ── Quem está respondendo ── */
+    #winner-banner { display:none; text-align:center; margin-bottom:14px;
+                     background:#fff7e6; border-radius:12px; padding:14px; }
+    #winner-banner.visible { display:block; }
+    .winner-sub  { font-size:13px; color:#8a9ab0; margin-bottom:4px; }
+    .winner-nome { font-size:26px; font-weight:900; color:var(--laranja); }
+
+    /* ── Número da pergunta / pontos ── */
+    #pergunta-num   { font-size:13px; font-weight:700; color:#8a9ab0; text-align:center; margin-bottom:8px; }
+    #pontos-rodada  { font-size:18px; font-weight:900; text-align:center;
+                      color:var(--laranja); margin-bottom:12px; }
+
+    /* ── Mini-ranking ── */
+    #ranking-mini { display:flex; flex-direction:column; gap:6px; margin-top:4px; }
+    .rank-row {
+      display:flex; align-items:center; justify-content:space-between;
+      background:var(--fundo); border-radius:10px; padding:8px 12px;
+      font-size:14px; font-weight:700; color:var(--azul);
+    }
+    .rank-pts { font-size:16px; font-weight:900; color:var(--laranja); }
+    .rank-row.winner-row { background:#fff3e0; }
+
+    /* Toast de cópia */
+    #toast {
+      position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+      background:rgba(30,58,95,.92); color:#fff;
+      padding:10px 22px; border-radius:999px;
+      font-size:14px; font-weight:700;
+      opacity:0; pointer-events:none;
+      transition:opacity .25s;
+      z-index:999;
+    }
+    #toast.show { opacity:1; }
+  </style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div>
+    <div style="font-size:11px;color:rgba(255,255,255,.60);">Anfitrião · Show Quiz</div>
+    <h1>🎯 Desafio Bíblico do Pingão</h1>
+  </div>
+  <div class="topbar-jogo" id="topbar-jogo-nome" style="display:none"></div>
+  <div id="conn">● OFF</div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     TELA INICIAL — CRIAR JOGO
+═══════════════════════════════════════ -->
+<div id="screen-criar">
+  <div class="criar-logo">📖</div>
+  <div class="criar-titulo">
+    <h2>Pronto para jogar?</h2>
+    <p>Crie um jogo e compartilhe o link<br>com os participantes.</p>
+  </div>
+  <button class="btn-criar" onclick="criarJogo()">
+    🎮 Criar Jogo
+  </button>
+</div>
+
+<!-- ═══════════════════════════════════════
+     TELA DO JOGO (após criar)
+═══════════════════════════════════════ -->
+<div class="page" id="screen-jogo">
+
+  <!-- Nome do jogo (fruta) -->
+  <div class="jogo-nome-card">
+    <div class="jogo-nome-label">🎮 Nome do jogo</div>
+    <div class="jogo-nome-fruta" id="jogo-nome-display">—</div>
+    <span class="jogo-nome-emoji" id="jogo-nome-emoji">🍎</span>
+  </div>
+
+  <!-- Compartilhar links -->
+  <div class="card">
+    <div class="label">Compartilhar com os participantes</div>
+
+    <!-- Link do jogador -->
+    <div style="margin-bottom:10px;">
+      <div style="font-size:11px;font-weight:700;color:#8a9ab0;margin-bottom:5px;">
+        📱 Link para os jogadores
+      </div>
+      <div class="share-link">
+        <span class="share-link-txt" id="link-jogador-txt">—</span>
+        <button class="btn-copy-link" onclick="copiarLink('jogador')">Copiar</button>
+      </div>
+    </div>
+
+    <!-- Link da TV -->
+    <div style="margin-bottom:14px;">
+      <div style="font-size:11px;font-weight:700;color:#8a9ab0;margin-bottom:5px;">
+        📺 Link para a TV / Telão
+      </div>
+      <div class="share-link">
+        <span class="share-link-txt" id="link-tv-txt">—</span>
+        <button class="btn-copy-link" onclick="copiarLink('tv')">Copiar</button>
+      </div>
+    </div>
+
+    <!-- Botões de compartilhamento rápido -->
+    <div class="share-grid">
+      <button class="share-btn share-jogador" onclick="compartilhar('jogador')">
+        <span class="share-icon">👥</span>
+        <span class="share-lbl">Compartilhar<br>link dos jogadores</span>
+      </button>
+      <button class="share-btn share-tv" onclick="compartilhar('tv')">
+        <span class="share-icon">📺</span>
+        <span class="share-lbl">Compartilhar<br>link da TV</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Jogadores na sala -->
+  <div class="card">
+    <div class="label">Jogadores no jogo (<span id="player-count">0</span>)</div>
+    <div id="players-wrap"><span class="empty">Aguardando jogadores…</span></div>
+  </div>
+
+  <!-- Botão iniciar -->
+  <div class="card" id="card-inicio">
+    <div class="label">Quando todos entrarem</div>
+    <button class="big-btn btn-start" id="btn-start">▶ Iniciar o jogo!</button>
+  </div>
+
+  <!-- Pergunta atual (só anfitrião vê) -->
+  <div class="card" id="card-pergunta">
+
+    <!-- ⚡ Barra do Buzzer — sempre no topo do card -->
+    <div id="buzz-barra" class="pronto">
+      <button id="btn-buzz-topo">⚡ ABRIR BUZZER</button>
+      <div id="buzz-barra-hint">Clique após ler a pergunta e as alternativas</div>
+    </div>
+
+    <div id="pergunta-num">Pergunta 1</div>
+    <div id="pontos-rodada">🏅 Acerto +20 pts · Erro −5 pts</div>
+
+    <!-- Pergunta completa -->
+    <div class="pergunta-box">
+      <div class="pergunta-label">📋 Pergunta</div>
+      <div class="pergunta-texto" id="host-pergunta-texto">—</div>
+    </div>
+
+    <!-- Resposta correta -->
+    <div class="resposta-box">
+      <div class="resposta-label">✅ Resposta correta</div>
+      <div class="resposta-letra" id="host-letra">—</div>
+      <div class="resposta-texto" id="host-resposta">—</div>
+      <div class="categoria-tag" id="host-categoria">—</div>
+    </div>
+
+    <!-- Opções A/B/C/D -->
+    <div class="opcoes-host" id="opcoes-host-grid">
+      <div class="op-host" id="h-op-A"><div class="op-l">A</div><span id="h-txt-A">—</span></div>
+      <div class="op-host" id="h-op-B"><div class="op-l">B</div><span id="h-txt-B">—</span></div>
+      <div class="op-host" id="h-op-C"><div class="op-l">C</div><span id="h-txt-C">—</span></div>
+      <div class="op-host" id="h-op-D"><div class="op-l">D</div><span id="h-txt-D">—</span></div>
+    </div>
+
+    <!-- Quem apertou -->
+    <div id="winner-banner">
+      <div class="winner-sub">🔔 Vai responder:</div>
+      <div class="winner-nome" id="winner-nome-txt">—</div>
+    </div>
+
+    <!-- Acertou / Errou -->
+    <div class="result-row" id="result-row">
+      <button id="btn-correct">✅ Acertou! +20</button>
+      <button id="btn-wrong">❌ Errou −5</button>
+    </div>
+
+    <!-- Próxima pergunta -->
+    <button class="big-btn btn-next" id="btn-next" style="margin-top:12px;">➡️ Próxima pergunta</button>
+
+    <!-- Ranking rápido -->
+    <div class="card" style="margin-top:14px;padding:14px;">
+      <div class="label">Placar atual</div>
+      <div id="ranking-mini"></div>
+    </div>
+
+  </div>
+
+  <!-- Encerrar -->
+  <button class="big-btn btn-end" id="btn-end">🏁 Encerrar o jogo</button>
+
+</div><!-- #screen-jogo -->
+
+<!-- Toast de confirmação de cópia -->
+<div id="toast">✅ Link copiado!</div>
+
+<script>
+  const WORKER_URL = 'wss://showquiz-worker.esdrasjulio.workers.dev';
+  const BASE_URL   = location.origin + location.pathname.replace('host.html','');
+
+  // ── Frutas com emojis ──────────────────────────────────
+  const FRUTAS = [
+    ['ABACAXI','🍍'], ['MANGA','🥭'],     ['BANANA','🍌'],
+    ['MELANCIA','🍉'], ['MORANGO','🍓'],  ['LARANJA','🍊'],
+    ['ABACATE','🥑'], ['MAÇÃ','🍎'],      ['UVA','🍇'],
+    ['MELÃO','🍈'],   ['COCO','🥥'],      ['LIMÃO','🍋'],
+    ['MAMÃO','🍑'],   ['GOIABA','🫐'],    ['PÊSSEGO','🍑'],
+    ['KIWI','🥝'],    ['PERA','🍐'],      ['CEREJA','🍒'],
+    ['AMEIXA','🫒'],  ['FIGO','🍈'],      ['ACEROLA','🍒'],
+    ['GRAVIOLA','🍃'],['CAJU','🌿'],      ['PITANGA','🔴'],
+  ];
+
+  let ROOM = '';
+  let frutaEmoji = '';
+  let ws, players = [], winnerName = '';
+  let buzzOccurred = false;
+  let buzzerAberto = false;
+
+  // ── Verifica se já tem jogo na URL ─────────────────────
+  const params = new URLSearchParams(location.search);
+  const roomFromUrl = params.get('room') || params.get('jogo');
+  if (roomFromUrl) {
+    iniciarComJogo(roomFromUrl);
+  }
+
+  // ── Criar novo jogo ────────────────────────────────────
+  function criarJogo() {
+    const [nome, emoji] = FRUTAS[Math.floor(Math.random() * FRUTAS.length)];
+    const novoRoom = nome + '-' + Math.floor(1000 + Math.random() * 9000);
+    // Atualiza a URL sem recarregar
+    history.replaceState({}, '', '?room=' + encodeURIComponent(novoRoom));
+    iniciarComJogo(novoRoom, emoji);
+  }
+
+  function iniciarComJogo(room, emoji) {
+    ROOM = room;
+    // Extrai o nome da fruta (parte antes do "-")
+    const nomeFruta = room.includes('-') ? room.split('-')[0] : room;
+    // Encontra o emoji correspondente
+    const f = FRUTAS.find(([n]) => n === nomeFruta);
+    frutaEmoji = emoji || (f ? f[1] : '🎮');
+
+    // Atualiza interface
+    document.getElementById('screen-criar').style.display = 'none';
+    document.getElementById('screen-jogo').classList.add('visible');
+    document.getElementById('jogo-nome-display').textContent = room;
+    document.getElementById('jogo-nome-emoji').textContent   = frutaEmoji;
+    document.getElementById('topbar-jogo-nome').textContent  = room;
+    document.getElementById('topbar-jogo-nome').style.display = '';
+
+    // Preenche os links
+    const linkJogador = BASE_URL + 'player.html?room=' + encodeURIComponent(ROOM);
+    const linkTV      = BASE_URL + 'tv.html?room='     + encodeURIComponent(ROOM);
+    document.getElementById('link-jogador-txt').textContent = linkJogador;
+    document.getElementById('link-tv-txt').textContent      = linkTV;
+
+    connect();
+  }
+
+  // ── Copiar link ────────────────────────────────────────
+  function copiarLink(tipo) {
+    const txt = tipo === 'jogador'
+      ? document.getElementById('link-jogador-txt').textContent
+      : document.getElementById('link-tv-txt').textContent;
+    navigator.clipboard.writeText(txt).then(() => mostrarToast('✅ Link copiado!'));
+  }
+
+  // ── Compartilhar via Web Share API ou clipboard ────────
+  function compartilhar(tipo) {
+    const isJogador = tipo === 'jogador';
+    const url  = isJogador
+      ? document.getElementById('link-jogador-txt').textContent
+      : document.getElementById('link-tv-txt').textContent;
+    const text = isJogador
+      ? `📖 Entre no jogo "${ROOM}" do Desafio Bíblico do Pingão!\n`
+      : `📺 Abra a tela da TV para o jogo "${ROOM}":\n`;
+
+    if (navigator.share) {
+      navigator.share({ title: 'Show Quiz — ' + ROOM, text, url }).catch(() => {});
+    } else {
+      navigator.clipboard.writeText(text + url)
+        .then(() => mostrarToast(isJogador ? '✅ Link dos jogadores copiado!' : '✅ Link da TV copiado!'));
+    }
+  }
+
+  function mostrarToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  // ── Botões do jogo ─────────────────────────────────────
+  document.getElementById('btn-start').addEventListener('click', () => {
+    send({ type: 'game_intro' });
+    document.getElementById('card-inicio').style.display = 'none';
+    document.getElementById('card-pergunta').classList.add('visible');
+    send({ type: 'start_game' });
+  });
+
+  function abrirBuzzer() {
+    if (document.getElementById('btn-buzz-topo').disabled) return;
+    send({ type: 'activate_buzzer' });
+    buzzerAberto = true;
+    document.getElementById('winner-banner').classList.remove('visible');
+    document.getElementById('result-row').classList.remove('visible');
+    setBuzzBarraFechado(true);
+  }
+  document.getElementById('btn-buzz-topo').addEventListener('click', abrirBuzzer);
+
+  function setBuzzBarraFechado(fechado) {
+    const barra = document.getElementById('buzz-barra');
+    const btn   = document.getElementById('btn-buzz-topo');
+    const hint  = document.getElementById('buzz-barra-hint');
+    btn.disabled = fechado;
+    if (fechado) {
+      barra.classList.remove('pronto');
+      barra.classList.add('fechado');
+      btn.textContent  = '🔒 Buzzer aberto — aguardando jogador';
+      hint.textContent = 'Aguarde o jogador responder';
+    } else {
+      barra.classList.remove('fechado');
+      barra.classList.add('pronto');
+      btn.textContent  = '⚡ ABRIR BUZZER';
+      hint.textContent = 'Clique após ler a pergunta e as alternativas';
+    }
+  }
+
+  document.getElementById('btn-correct').addEventListener('click', () => {
+    send({ type: 'correct' });
+    document.getElementById('result-row').classList.remove('visible');
+    document.getElementById('winner-banner').classList.remove('visible');
+  });
+
+  document.getElementById('btn-wrong').addEventListener('click', () => {
+    send({ type: 'wrong' });
+    document.getElementById('result-row').classList.remove('visible');
+    document.getElementById('winner-banner').classList.remove('visible');
+    buzzerAberto = false;
+    setBuzzBarraFechado(false);
+  });
+
+  document.getElementById('btn-next').addEventListener('click', () => {
+    send({ type: 'next_question' });
+    resetTela();
+  });
+
+  document.getElementById('btn-end').addEventListener('click', () => {
+    if (confirm('Encerrar o jogo agora?')) send({ type: 'end_game' });
+  });
+
+  function resetTela() {
+    buzzOccurred = false;
+    buzzerAberto = false;
+    setBuzzBarraFechado(false);
+    document.getElementById('winner-banner').classList.remove('visible');
+    document.getElementById('result-row').classList.remove('visible');
+  }
+
+  function renderPlayers(list) {
+    players = list;
+    document.getElementById('player-count').textContent = list.length;
+    const wrap = document.getElementById('players-wrap');
+    if (!list.length) {
+      wrap.innerHTML = '<span class="empty">Aguardando jogadores…</span>';
+      return;
+    }
+    wrap.innerHTML = list.map(p =>
+      `<div class="chip${p.name===winnerName?' winner':''}">${p.name}</div>`
+    ).join('');
+
+    const sorted = [...list].sort((a,b) => b.score - a.score);
+    document.getElementById('ranking-mini').innerHTML = sorted.map((p,i) =>
+      `<div class="rank-row${p.name===winnerName?' winner-row':''}">
+        <span>${['🥇','🥈','🥉'][i]||'·'} ${p.name}</span>
+        <span class="rank-pts">${p.score} pts${p.streak>=3?' 🔥':''}</span>
+      </div>`
+    ).join('');
+  }
+
+  // ── WebSocket ──────────────────────────────────────────
+  function connect() {
+    ws = new WebSocket(`${WORKER_URL}?room=${encodeURIComponent(ROOM)}&type=host&name=Host`);
+    ws.onopen  = () => {
+      document.getElementById('conn').textContent = '● ON';
+      document.getElementById('conn').classList.add('on');
+    };
+    ws.onclose = () => {
+      document.getElementById('conn').textContent = '● OFF';
+      document.getElementById('conn').classList.remove('on');
+      if (ROOM) setTimeout(connect, 3000);
+    };
+    ws.onmessage = ({data}) => handle(JSON.parse(data));
+  }
+
+  function send(obj) {
+    if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+  }
+
+  function handle(msg) {
+    switch(msg.type) {
+      case 'sync':
+        renderPlayers(msg.state.players || []);
+        break;
+
+      case 'players_updated':
+        renderPlayers(msg.players);
+        break;
+
+      case 'nova_pergunta_host':
+        document.getElementById('pergunta-num').textContent        = `Pergunta ${msg.numero} de ${msg.total}`;
+        document.getElementById('host-pergunta-texto').textContent = msg.pergunta;
+        document.getElementById('host-letra').textContent          = msg.respostaCorreta || '?';
+        document.getElementById('host-categoria').textContent      = '📂 ' + msg.categoria;
+
+        if (msg.opcoes) {
+          const opcCorreta = msg.opcoes.find(o => o.letra === msg.respostaCorreta);
+          if (opcCorreta) document.getElementById('host-resposta').textContent = opcCorreta.texto;
+          msg.opcoes.forEach(o => {
+            const el  = document.getElementById(`h-op-${o.letra}`);
+            const txt = document.getElementById(`h-txt-${o.letra}`);
+            if (el && txt) {
+              txt.textContent = o.texto;
+              el.classList.toggle('correta', o.letra === msg.respostaCorreta);
+            }
+          });
+        }
+
+        resetTela();
+        break;
+
+      case 'buzz_winner':
+        winnerName = msg.winnerName;
+        buzzOccurred = true;
+        document.getElementById('winner-nome-txt').textContent = msg.winnerName;
+        document.getElementById('winner-banner').classList.add('visible');
+        document.getElementById('result-row').classList.add('visible');
+        setBuzzBarraFechado(true);
+        renderPlayers(players);
+        break;
+
+      case 'result':
+        renderPlayers(msg.players || players);
+        break;
+
+      case 'game_ended':
+        document.getElementById('card-pergunta').classList.remove('visible');
+        document.getElementById('card-inicio').style.display = 'block';
+        alert('🏁 Jogo encerrado! Parabéns a todos!');
+        break;
+    }
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+{
+  "premios": [
+    "🎁 Lembrancinha especial",
+    "✏️ Caneta personalizada",
+    "📓 Caderno bíblico",
+    "🧴 Kit de estudos",
+    "🧣 Lenço bordado",
+    "📚 Livro de histórias bíblicas",
+    "🎀 Cesta surpresa",
+    "🎖️ Medalha do campeão",
+    "🛍️ Vale presente",
+    "🏆 Grande campeão!"
+  ],
+  "perguntas": [
+    {
+      "id": 1,
+      "categoria": "Personagens",
+      "texto": "Quem construiu a grande arca para sobreviver ao dilúvio?",
+      "tipo": "multipla",
+      "opcoes": ["Noé", "Abraão", "Moisés", "Jacó"],
+      "correta": 0
+    },
+    {
+      "id": 2,
+      "categoria": "Fé e Obras",
+      "texto": "Davi era pastor de ovelhas antes de se tornar rei de Israel.",
+      "tipo": "vf",
+      "correta": true
+    },
+    {
+      "id": 3,
+      "categoria": "Pregação",
+      "texto": "Quantos apóstolos Jesus escolheu para estar mais perto dele?",
+      "tipo": "multipla",
+      "opcoes": ["10", "12", "7", "14"],
+      "correta": 1
+    },
+    {
+      "id": 4,
+      "categoria": "Profecias",
+      "texto": "Isaías profetizou sobre a vinda do Messias centenas de anos antes.",
+      "tipo": "vf",
+      "correta": true
+    },
+    {
+      "id": 5,
+      "categoria": "Personagens",
+      "texto": "Quem foi jogado na cova dos leões por continuar orando a Deus?",
+      "tipo": "multipla",
+      "opcoes": ["Ezequiel", "Daniel", "Jeremias", "Elias"],
+      "correta": 1
+    },
+    {
+      "id": 6,
+      "categoria": "Fé e Obras",
+      "texto": "Rute abandonou sua terra natal para ficar ao lado de sua sogra Noemi.",
+      "tipo": "vf",
+      "correta": true
+    },
+    {
+      "id": 7,
+      "categoria": "Pregação",
+      "texto": "Em qual cidade Jesus realizou seu primeiro milagre transformando água em vinho?",
+      "tipo": "multipla",
+      "opcoes": ["Belém", "Nazaré", "Caná", "Jerusalém"],
+      "correta": 2
+    },
+    {
+      "id": 8,
+      "categoria": "Personagens",
+      "texto": "Quem era a mãe de Samuel?",
+      "tipo": "multipla",
+      "opcoes": ["Ana", "Rute", "Débora", "Maria"],
+      "correta": 0
+    },
+    {
+      "id": 9,
+      "categoria": "Profecias",
+      "texto": "Moisés foi quem escreveu os primeiros cinco livros da Bíblia.",
+      "tipo": "vf",
+      "correta": true
+    },
+    {
+      "id": 10,
+      "categoria": "Fé e Obras",
+      "texto": "Qual foi o instrumento que Davi tocava diante do rei Saul?",
+      "tipo": "multipla",
+      "opcoes": ["Flauta", "Harpa", "Trombeta", "Tambor"],
+      "correta": 1
+    },
+    {
+      "id": 11,
+      "categoria": "Personagens",
+      "texto": "José, filho de Jacó, foi vendido como escravo por seus próprios irmãos.",
+      "tipo": "vf",
+      "correta": true
+    },
+    {
+      "id": 12,
+      "categoria": "Pregação",
+      "texto": "Qual apóstolo negou conhecer Jesus três vezes antes do galo cantar?",
+      "tipo": "multipla",
+      "opcoes": ["João", "Tiago", "Pedro", "André"],
+      "correta": 2
+    },
+    {
+      "id": 13,
+      "categoria": "Profecias",
+      "texto": "O livro de Revelação foi escrito pelo apóstolo Paulo.",
+      "tipo": "vf",
+      "correta": false
+    },
+    {
+      "id": 14,
+      "categoria": "Personagens",
+      "texto": "Qual mulher foi juíza em Israel e liderou o povo à vitória na batalha?",
+      "tipo": "multipla",
+      "opcoes": ["Ester", "Débora", "Rute", "Ana"],
+      "correta": 1
+    },
+    {
+      "id": 15,
+      "categoria": "Fé e Obras",
+      "texto": "Abraão tinha 100 anos quando nasceu seu filho Isaque.",
+      "tipo": "vf",
+      "correta": true
+    }
+  ]
+}

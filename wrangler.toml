@@ -1,0 +1,16 @@
+name = "showquiz-worker"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+# Serve os arquivos HTML/JSON como assets estáticos junto com o Worker
+[assets]
+directory = "./"
+
+[durable_objects]
+bindings = [
+  { name = "QUIZ_ROOM", class_name = "QuizRoom" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["QuizRoom"]

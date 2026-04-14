@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Show Quiz — Desafio Bíblico do Pingão</title>
+  <style>
+    :root {
+      --azul-escuro: #1E3A5F;
+      --azul-medio:  #4A6DA7;
+      --ouro:        #F0AD4E;
+      --laranja:     #F47920;
+      --branco:      #FFFFFF;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(160deg, var(--azul-escuro), var(--azul-medio));
+      color: var(--branco);
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px 16px;
+    }
+    .wrap { max-width: 420px; width: 100%; display: flex; flex-direction: column; gap: 16px; }
+
+    .header { text-align: center; margin-bottom: 8px; }
+    .header .emoji { font-size: 52px; display: block; margin-bottom: 12px; }
+    .header h1 { font-size: 22px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.2; }
+    .header p  { font-size: 14px; color: rgba(255,255,255,0.65); margin-top: 6px; }
+
+    .sala-row {
+      display: flex; gap: 10px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 14px; padding: 14px;
+      align-items: center;
+    }
+    .sala-row label { font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.65); flex-shrink: 0; }
+    .sala-row input {
+      flex: 1; padding: 10px 14px;
+      border-radius: 10px; border: 2px solid rgba(255,255,255,0.20);
+      background: rgba(255,255,255,0.10); color: var(--branco);
+      font-size: 18px; font-weight: 800; text-align: center;
+      letter-spacing: 0.12em; text-transform: uppercase; outline: none;
+    }
+    .sala-row input:focus { border-color: var(--ouro); }
+
+    .card-btn {
+      display: flex; align-items: center; gap: 14px;
+      background: var(--branco); border-radius: 16px;
+      padding: 16px 18px; text-decoration: none; color: var(--azul-escuro);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.18);
+      transition: transform 0.13s ease;
+    }
+    .card-btn:active { transform: scale(0.97); }
+
+    .card-icon {
+      width: 52px; height: 52px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px; flex-shrink: 0;
+    }
+    .ic-tv     { background: #e8f0fe; }
+    .ic-host   { background: #fff4e0; }
+    .ic-player { background: #e8f8f0; }
+
+    .card-info { flex: 1; }
+    .card-name { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+    .card-desc { font-size: 13px; color: #5a7090; margin-top: 3px; }
+
+    .arrow { font-size: 20px; color: #ccc; }
+
+    .footer {
+      text-align: center; font-size: 11px;
+      color: rgba(255,255,255,0.30); margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <div class="header">
+      <span class="emoji">🎯</span>
+      <h1>Desafio Bíblico do Pingão<br>Show Quiz</h1>
+      <p>Escolha sua função e entre na sala</p>
+    </div>
+
+    <div class="sala-row">
+      <label>Sala:</label>
+      <input id="sala-input" type="text" value="SALA1" maxlength="10"
+             autocomplete="off" autocorrect="off" spellcheck="false" />
+    </div>
+
+    <a class="card-btn" id="link-tv" href="#">
+      <div class="card-icon ic-tv">📺</div>
+      <div class="card-info">
+        <div class="card-name">Tela da TV</div>
+        <div class="card-desc">Abra no celular deitado e espelhe na SmartTV</div>
+      </div>
+      <span class="arrow">→</span>
+    </a>
+
+    <a class="card-btn" id="link-host" href="#">
+      <div class="card-icon ic-host">🎛️</div>
+      <div class="card-info">
+        <div class="card-name">Anfitrião</div>
+        <div class="card-desc">Controla o jogo, o buzzer e as perguntas</div>
+      </div>
+      <span class="arrow">→</span>
+    </a>
+
+    <a class="card-btn" id="link-player" href="#">
+      <div class="card-icon ic-player">🔔</div>
+      <div class="card-info">
+        <div class="card-name">Jogador</div>
+        <div class="card-desc">Aperta o buzzer e responde no celular</div>
+      </div>
+      <span class="arrow">→</span>
+    </a>
+
+    <div class="footer">© 2026 Desafio do Pingão · Desenvolvido por Esdras Julio</div>
+  </div>
+
+  <script>
+    const input = document.getElementById('sala-input');
+
+    function update() {
+      const sala = input.value.trim().toUpperCase() || 'SALA1';
+      document.getElementById('link-tv').href     = `tv.html?room=${sala}`;
+      document.getElementById('link-host').href   = `host.html?room=${sala}`;
+      document.getElementById('link-player').href = `player.html?room=${sala}`;
+    }
+
+    input.addEventListener('input', update);
+    update();
+  </script>
+</body>
+</html>

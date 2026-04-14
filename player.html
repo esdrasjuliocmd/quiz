@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Show Quiz — Jogador</title>
+  <style>
+    :root {
+      --azul:    #1E3A5F;
+      --medio:   #4A6DA7;
+      --ouro:    #F0AD4E;
+      --laranja: #F47920;
+      --verde:   #27AE60;
+      --vermelho:#E74C3C;
+      --branco:  #FFFFFF;
+    }
+
+    * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+    html, body {
+      height:100%; width:100%;
+      font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+      background:linear-gradient(160deg,var(--azul),var(--medio));
+      color:var(--branco);
+      -webkit-font-smoothing:antialiased;
+      overflow:hidden;
+    }
+
+    /* ── HUD fixo ───────────────────────────────────── */
+    #hud {
+      display:none;
+      position:fixed; top:0; left:0; right:0; z-index:100;
+      background:rgba(0,0,0,.40);
+      backdrop-filter:blur(8px);
+      border-bottom:1px solid rgba(255,255,255,.12);
+      padding:9px 16px;
+      flex-direction:row; align-items:center; justify-content:space-between;
+    }
+    #hud.visible { display:flex; }
+
+    .hud-item { display:flex; flex-direction:column; align-items:center; gap:1px; }
+    .hud-val  { font-size:20px; font-weight:900; color:var(--ouro); line-height:1; }
+    .hud-lbl  { font-size:9px; font-weight:700; color:rgba(255,255,255,.50);
+                text-transform:uppercase; letter-spacing:.08em; }
+    #hud-streak.hot { color:#FF6B00; text-shadow:0 0 8px #FF6B00; }
+
+    /* Delta flutuante */
+    #score-delta {
+      position:fixed; top:68px; left:50%; transform:translateX(-50%);
+      font-size:34px; font-weight:900; opacity:0; pointer-events:none; z-index:200;
+    }
+    #score-delta.pop { animation:popDelta .9s ease forwards; }
+    @keyframes popDelta {
+      0%   { opacity:1; transform:translateX(-50%) translateY(0) scale(1.2); }
+      60%  { opacity:1; transform:translateX(-50%) translateY(-28px) scale(1); }
+      100% { opacity:0; transform:translateX(-50%) translateY(-52px) scale(.8); }
+    }
+
+    /* ── Telas ──────────────────────────────────────── */
+    .screen {
+      display:none;
+      position:fixed; inset:0;
+      padding:56px 18px 18px;   /* espaço para HUD */
+      flex-direction:column; align-items:center; justify-content:flex-start;
+      gap:14px; overflow-y:auto;
+      animation:fadeIn .3s ease;
+    }
+    .screen.active { display:flex; }
+    #screen-name   { padding-top:0; justify-content:center; }
+
+    @keyframes fadeIn {
+      from { opacity:0; transform:translateY(12px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    /* ── Tela 1: Nome ─────────────────────────────── */
+    .logo  { font-size:52px; }
+    h1.titulo-jogo {
+      font-size:22px; font-weight:900; letter-spacing:-.03em;
+      text-align:center; line-height:1.2;
+    }
+
+    .input-nome {
+      width:100%; max-width:340px;
+      padding:15px 18px; border-radius:14px;
+      border:2px solid rgba(255,255,255,.25);
+      background:rgba(255,255,255,.10); color:var(--branco);
+      font-size:19px; font-weight:700; text-align:center; outline:none;
+    }
+    .input-nome::placeholder { color:rgba(255,255,255,.40); }
+    .input-nome:focus { border-color:var(--ouro); }
+
+    .btn-entrar {
+      width:100%; max-width:340px; padding:15px;
+      border-radius:14px; border:none;
+      background:var(--ouro); color:var(--azul);
+      font-size:17px; font-weight:800; cursor:pointer;
+    }
+    .btn-entrar:active { filter:brightness(.9); }
+
+    /* ── Tela 2: Aguardando início ────────────────── */
+    .big-emoji { font-size:60px; }
+    .tit       { font-size:20px; font-weight:800; text-align:center; }
+    .sub       { font-size:14px; color:rgba(255,255,255,.60); text-align:center; line-height:1.5; }
+    #my-name   { background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.20);
+                 border-radius:12px; padding:9px 26px;
+                 font-size:19px; font-weight:800; color:var(--ouro); }
+
+    /* ── Tela 3: Pergunta ─────────────────────────── */
+    /* Ocupa toda a tela, mostra opções + status no topo */
+
+    /* Countdown + pontos no player */
+    #player-top {
+      width:100%; display:flex; align-items:center; gap:10px; justify-content:center;
+    }
+    #cd-player {
+      display:none; align-items:center; gap:8px;
+      background:rgba(255,255,255,.10); border-radius:12px; padding:8px 14px;
+    }
+    #cd-player.visible { display:flex; }
+    #cd-num-p { font-size:28px; font-weight:900; color:var(--ouro); min-width:30px; text-align:center; }
+    #cd-lbl-p { font-size:12px; color:rgba(255,255,255,.65); font-weight:600; line-height:1.3; }
+    #pts-player {
+      display:none; background:rgba(244,121,32,.20); border:1px solid var(--laranja);
+      border-radius:12px; padding:8px 14px; text-align:center;
+    }
+    #pts-player.visible { display:block; }
+    #pts-val  { font-size:22px; font-weight:900; color:var(--ouro); }
+    #pts-lbl  { font-size:10px; color:rgba(255,255,255,.60); text-transform:uppercase; letter-spacing:.08em; }
+
+    /* Estado no topo da pergunta */
+    #status-box {
+      width:100%; border-radius:14px; padding:14px 16px;
+      text-align:center; transition:all .3s;
+    }
+    #status-box.aguardando {
+      background:rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.15);
+    }
+    #status-box.buzzer-aberto {
+      background:linear-gradient(135deg,#5C2A00,var(--laranja));
+      border:2px solid var(--ouro);
+    }
+    #status-box.minha-vez {
+      background:linear-gradient(135deg,#0A2E1A,#1B5E38);
+      border:2px solid var(--verde);
+    }
+    #status-box.travado {
+      background:rgba(0,0,0,.25);
+      border:1px solid rgba(255,255,255,.10);
+    }
+
+    #status-emoji { font-size:34px; }
+    #status-txt   { font-size:16px; font-weight:800; margin-top:4px; line-height:1.3; }
+    #status-sub   { font-size:13px; color:rgba(255,255,255,.65); margin-top:3px; }
+
+    /* Botão buzzer — barra pulsante no topo */
+    #buzz-btn {
+      display:flex; align-items:center; justify-content:center;
+      gap:14px;
+      width:calc(100% + 40px);
+      margin:-20px -20px 18px -20px;
+      padding:22px 20px;
+      border:none; border-radius:18px 18px 0 0;
+      background:linear-gradient(135deg, #CC2200, #E85000, #FF7000);
+      box-shadow:0 8px 40px rgba(232,80,0,.7), 0 0 0 0 rgba(232,80,0,.4);
+      cursor:pointer;
+      animation:buzzPulseP 1s ease-in-out infinite;
+      transition:transform .1s, box-shadow .1s;
+    }
+    @keyframes buzzPulseP {
+      0%,100% { box-shadow:0 8px 40px rgba(232,80,0,.6), 0 0 0 0 rgba(232,80,0,.3); }
+      50%     { box-shadow:0 8px 60px rgba(232,80,0,.95), 0 0 0 12px rgba(232,80,0,.18); }
+    }
+    #buzz-btn:active { transform:scale(.97); box-shadow:0 4px 20px rgba(232,80,0,.8); animation:none; }
+    #buzz-btn .bell  { font-size:40px; line-height:1; }
+    #buzz-btn .blabel {
+      font-size:26px; font-weight:900; color:#fff;
+      letter-spacing:.04em; line-height:1;
+    }
+    #buzz-btn .bsub {
+      font-size:11px; font-weight:700; color:rgba(255,255,255,.75);
+      letter-spacing:.12em; text-transform:uppercase; margin-top:2px;
+    }
+    #buzz-btn.hidden { display:none; }
+
+    /* Opções A/B/C/D */
+    #opcoes-player {
+      width:100%; display:grid;
+      grid-template-columns:1fr 1fr; gap:10px;
+    }
+    .op-card {
+      background:rgba(255,255,255,.10);
+      border:2px solid rgba(255,255,255,.18);
+      border-radius:14px; padding:13px 12px;
+      display:flex; align-items:center; gap:10px;
+    }
+    .op-letra {
+      width:36px; height:36px; border-radius:50%;
+      background:var(--ouro); color:var(--azul);
+      display:flex; align-items:center; justify-content:center;
+      font-size:16px; font-weight:900; flex-shrink:0;
+    }
+    .op-texto { font-size:15px; font-weight:700; color:var(--branco); line-height:1.2; }
+
+    /* ── Marco overlay ────────────────────────────── */
+    #marco-overlay {
+      display:none; position:fixed; inset:0; z-index:300;
+      background:rgba(0,0,0,.82);
+      flex-direction:column; align-items:center; justify-content:center; gap:14px;
+    }
+    #marco-overlay.visible { display:flex; }
+    .marco-card {
+      background:linear-gradient(135deg,#5C2A00,var(--laranja),var(--ouro));
+      border-radius:22px; padding:28px 32px; text-align:center;
+      width:84vw; max-width:360px;
+      animation:popIn .4s cubic-bezier(.175,.885,.32,1.275);
+      box-shadow:0 20px 60px rgba(0,0,0,.5);
+    }
+    @keyframes popIn { from{transform:scale(.5);opacity:0} to{transform:scale(1);opacity:1} }
+    .marco-e  { font-size:64px; line-height:1; }
+    .marco-t  { font-size:22px; font-weight:900; color:var(--azul); margin-top:8px; }
+    .marco-d  { font-size:14px; font-weight:700; color:rgba(0,0,0,.60); margin-top:4px; }
+    .marco-pt { font-size:28px; font-weight:900; color:var(--azul); margin-top:10px; }
+    #btn-fechar-marco {
+      background:rgba(255,255,255,.15); border:none;
+      color:var(--branco); font-size:15px; font-weight:700;
+      padding:11px 34px; border-radius:12px; cursor:pointer;
+    }
+
+    /* ── Dot de conexão ───────────────────────────── */
+    #conn-dot {
+      position:fixed; bottom:14px; right:14px;
+      width:10px; height:10px; border-radius:50%;
+      background:var(--vermelho); transition:background .3s;
+    }
+    #conn-dot.on { background:var(--verde); }
+
+    /* ═══════════════════════════════════════════════
+       SEÇÃO DE FOTO / SELFIE / AVATAR
+    ═══════════════════════════════════════════════ */
+    #foto-section {
+      display:flex; flex-direction:column; align-items:center; gap:10px;
+      width:100%; max-width:340px;
+    }
+
+    /* Círculo de preview da foto */
+    #foto-preview-wrap { position:relative; }
+    #foto-preview {
+      width:100px; height:100px; border-radius:50%;
+      border:3px solid rgba(255,255,255,.30);
+      background:rgba(255,255,255,.10);
+      display:flex; align-items:center; justify-content:center;
+      overflow:hidden; cursor:pointer;
+      transition:border-color .3s;
+    }
+    #foto-preview:hover { border-color:var(--ouro); }
+    #foto-preview.tem-foto { border-color:var(--ouro); border-width:3px; }
+    #foto-placeholder-icon { font-size:38px; opacity:.7; }
+    #foto-preview-img {
+      width:100%; height:100%; object-fit:cover;
+      display:none;
+    }
+    /* Botão de remover foto */
+    #btn-clear-foto {
+      position:absolute; top:-4px; right:-4px;
+      width:24px; height:24px; border-radius:50%;
+      background:var(--vermelho); border:none;
+      color:#fff; font-size:13px; font-weight:900;
+      cursor:pointer; display:none;
+      align-items:center; justify-content:center;
+      line-height:1;
+    }
+    #btn-clear-foto.visible { display:flex; }
+
+    /* Mini foto no HUD */
+    #hud-foto {
+      width:34px; height:34px; border-radius:50%;
+      border:2px solid var(--ouro);
+      object-fit:cover; display:none;
+    }
+    #hud-foto.visible { display:block; }
+
+    /* Botões selfie / galeria */
+    #foto-btns {
+      display:flex; gap:8px;
+    }
+    .btn-foto {
+      padding:8px 16px; border-radius:10px; border:none;
+      background:rgba(255,255,255,.15);
+      color:#fff; font-size:13px; font-weight:700;
+      cursor:pointer; display:flex; align-items:center; gap:5px;
+      transition:background .2s;
+    }
+    .btn-foto:active { background:rgba(255,255,255,.28); }
+
+    /* Grid de avatares */
+    #avatar-grid {
+      display:grid; grid-template-columns:repeat(4,1fr); gap:8px;
+      width:100%; max-width:280px;
+    }
+    .avatar-item {
+      font-size:32px; text-align:center; cursor:pointer;
+      padding:6px; border-radius:10px;
+      border:2px solid transparent;
+      background:rgba(255,255,255,.08);
+      transition:all .15s;
+    }
+    .avatar-item:active  { transform:scale(.88); }
+    .avatar-item.selected { border-color:var(--ouro); background:rgba(240,173,78,.20); }
+
+    /* Seção da câmera */
+    #camera-section {
+      display:none; flex-direction:column; align-items:center; gap:10px;
+      width:100%; max-width:260px;
+    }
+    #camera-video {
+      width:160px; height:160px; border-radius:50%;
+      object-fit:cover; border:3px solid var(--ouro);
+      transform:scaleX(-1); /* espelhar para selfie */
+    }
+    #camera-btns { display:flex; gap:10px; }
+    #btn-snap {
+      padding:10px 20px; border-radius:12px; border:none;
+      background:var(--ouro); color:var(--azul);
+      font-size:15px; font-weight:800; cursor:pointer;
+    }
+    #btn-cancel-cam {
+      padding:10px 16px; border-radius:12px; border:none;
+      background:rgba(255,255,255,.15); color:#fff;
+      font-size:15px; font-weight:700; cursor:pointer;
+    }
+    #foto-label {
+      font-size:12px; color:rgba(255,255,255,.50);
+      text-align:center; letter-spacing:.04em;
+    }
+    canvas#foto-canvas { display:none; }
+  </style>
+</head>
+<body>
+
+  <!-- HUD de pontuação -->
+  <div id="hud">
+    <img id="hud-foto" src="" alt="">
+    <div class="hud-item">
+      <span class="hud-val" id="hud-score">0</span>
+      <span class="hud-lbl">Pontos</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-val" id="hud-acertos">0</span>
+      <span class="hud-lbl">Acertos</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-val" id="hud-streak">0</span>
+      <span class="hud-lbl">Sequência 🔥</span>
+    </div>
+  </div>
+
+  <!-- Delta animado -->
+  <div id="score-delta"></div>
+
+  <!-- ── Tela 1: Nome + Foto ───────────────────────── -->
+  <div class="screen active" id="screen-name">
+    <div class="logo">📖</div>
+    <h1 class="titulo-jogo">Desafio Bíblico<br>Show Quiz</h1>
+
+    <!-- ── Foto / Selfie / Avatar ── -->
+    <div id="foto-section">
+
+      <!-- Preview circular -->
+      <div id="foto-preview-wrap">
+        <div id="foto-preview">
+          <span id="foto-placeholder-icon">📷</span>
+          <img id="foto-preview-img" src="" alt="Sua foto">
+        </div>
+        <button id="btn-clear-foto" onclick="limparFoto()" title="Remover foto">✕</button>
+      </div>
+
+      <div id="foto-label">Escolha sua foto ou avatar</div>
+
+      <!-- Câmera / Galeria -->
+      <div id="foto-btns">
+        <button class="btn-foto" onclick="abrirCamera()">📷 Selfie</button>
+        <label class="btn-foto" style="cursor:pointer;">
+          🖼️ Galeria
+          <input type="file" id="foto-file" accept="image/*" style="display:none">
+        </label>
+      </div>
+
+      <!-- Câmera ao vivo -->
+      <div id="camera-section">
+        <video id="camera-video" autoplay playsinline></video>
+        <div id="camera-btns">
+          <button id="btn-snap" onclick="capturarSelfie()">📸 Tirar foto</button>
+          <button id="btn-cancel-cam" onclick="fecharCamera()">✕ Cancelar</button>
+        </div>
+      </div>
+
+      <!-- Grid de avatares -->
+      <div id="avatar-grid">
+        <div class="avatar-item" onclick="selecionarAvatar(this,'😎')">😎</div>
+        <div class="avatar-item" onclick="selecionarAvatar(this,'🤩')">🤩</div>
+        <div class="avatar-item" onclick="selecionarAvatar(this,'🧐')">🧐</div>
+        <div class="avatar-item" onclick="selecionarAvatar(this,'😄')">😄</div>
+        <div class="avatar-item" onclick="selecionarAvatar(this,'🦸')">🦸</div>
+        <div class="avatar-item" onclick="selecionarAvatar(this,'🧙')">🧙</div>
+        <div class="avatar-item" onclick="selecionarAvatar(this,'👩‍🏫')">👩‍🏫</div>
+        <div class="avatar-item" onclick="selecionarAvatar(this,'🧑‍💼')">🧑‍💼</div>
+      </div>
+
+      <canvas id="foto-canvas"></canvas>
+    </div>
+
+    <input class="input-nome" id="nome-input" type="text"
+           placeholder="Seu nome" maxlength="20"
+           autocomplete="off" autocorrect="off" spellcheck="false" />
+    <button class="btn-entrar" id="btn-entrar">Entrar na sala →</button>
+  </div>
+
+  <!-- ── Tela 2: Aguardando início ─────────────────── -->
+  <div class="screen" id="screen-wait">
+    <div class="big-emoji">⏳</div>
+    <p class="tit">Você está na sala!</p>
+    <div id="my-name">—</div>
+    <p class="sub">Aguarde o anfitrião<br>iniciar o jogo</p>
+  </div>
+
+  <!-- ── Tela 3: Pergunta (principal) ──────────────── -->
+  <div class="screen" id="screen-question">
+
+    <!-- ⚡ Botão buzzer — topo em destaque (aparece só quando buzzer_active) -->
+    <button id="buzz-btn" class="hidden">
+      <span class="bell">🔔</span>
+      <div>
+        <div class="blabel">APERTAR!</div>
+        <div class="bsub">Seja o primeiro!</div>
+      </div>
+    </button>
+
+    <!-- Countdown + pontos -->
+    <div id="player-top">
+      <div id="cd-player">
+        <div id="cd-num-p">5</div>
+        <div id="cd-lbl-p">seg</div>
+      </div>
+      <div id="pts-player">
+        <div id="pts-val">20 pts</div>
+        <div id="pts-lbl">Buzz agora!</div>
+      </div>
+    </div>
+
+    <!-- Status -->
+    <div id="status-box" class="aguardando">
+      <div id="status-emoji">⏳</div>
+      <div id="status-txt">Aguardando o anfitrião...</div>
+      <div id="status-sub"></div>
+    </div>
+
+    <!-- Opções A/B/C/D -->
+    <div id="opcoes-player">
+      <div class="op-card" id="pl-A">
+        <div class="op-letra">A</div>
+        <div class="op-texto" id="pl-txt-A">—</div>
+      </div>
+      <div class="op-card" id="pl-B">
+        <div class="op-letra">B</div>
+        <div class="op-texto" id="pl-txt-B">—</div>
+      </div>
+      <div class="op-card" id="pl-C">
+        <div class="op-letra">C</div>
+        <div class="op-texto" id="pl-txt-C">—</div>
+      </div>
+      <div class="op-card" id="pl-D">
+        <div class="op-letra">D</div>
+        <div class="op-texto" id="pl-txt-D">—</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Marco/conquista -->
+  <div id="marco-overlay">
+    <div class="marco-card">
+      <div class="marco-e" id="marco-emoji">🎯</div>
+      <div class="marco-t" id="marco-titulo">—</div>
+      <div class="marco-d" id="marco-desc">—</div>
+      <div class="marco-pt" id="marco-pts">—</div>
+    </div>
+    <button id="btn-fechar-marco">Fechar</button>
+  </div>
+
+  <div id="conn-dot"></div>
+
+  <script>
+    // ── Áudio simples no celular ──────────────────────
+    let pAudio = null;
+    function pNote(hz, t, dur, vol=0.25, wave='sine') {
+      if (!pAudio) return;
+      const o=pAudio.createOscillator(), g=pAudio.createGain();
+      o.connect(g); g.connect(pAudio.destination);
+      o.type=wave; o.frequency.value=hz;
+      g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+0.015);
+      g.gain.setValueAtTime(vol,t+dur*.7); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+      o.start(t); o.stop(t+dur+0.01);
+    }
+    function initPlayerAudio() {
+      if (pAudio) return;
+      pAudio = new (window.AudioContext||window.webkitAudioContext)();
+    }
+    function sfxBuzzP() {
+      initPlayerAudio(); const t=pAudio.currentTime;
+      pNote(880,t,.06,.30,'square'); pNote(440,t+.06,.18,.25,'sawtooth');
+    }
+    function sfxBuzzerAbreP() {
+      initPlayerAudio(); const t=pAudio.currentTime;
+      pNote(880,t,.08,.30,'square'); pNote(1108,t+.10,.08,.28,'square'); pNote(1320,t+.20,.18,.32,'square');
+    }
+    function sfxCorretoP() {
+      initPlayerAudio(); const t=pAudio.currentTime;
+      [[523,0],[659,.1],[784,.2],[1047,.32]].forEach(([h,dt])=>pNote(h,t+dt,.22,.25,'sine'));
+    }
+    function sfxErradoP() {
+      initPlayerAudio(); const t=pAudio.currentTime;
+      [[392,0],[349,.2],[311,.4]].forEach(([h,dt])=>pNote(h,t+dt,.22,.20,'sawtooth'));
+    }
+
+    // ── Countdown no player ───────────────────────────
+    let cdPInterval = null;
+    function startCdPlayer(sec, lbl) {
+      stopCdPlayer();
+      let rem = sec;
+      document.getElementById('cd-player').classList.add('visible');
+      document.getElementById('cd-lbl-p').textContent = lbl;
+      document.getElementById('cd-num-p').textContent = rem;
+      cdPInterval = setInterval(() => {
+        rem--;
+        document.getElementById('cd-num-p').textContent = Math.max(0,rem);
+        if (rem<=0) stopCdPlayer();
+      }, 1000);
+    }
+    function stopCdPlayer() {
+      if (cdPInterval) { clearInterval(cdPInterval); cdPInterval=null; }
+      document.getElementById('cd-player').classList.remove('visible');
+    }
+    function setPtsPlayer(pts) {
+      const el = document.getElementById('pts-player');
+      if (!pts) { el.classList.remove('visible'); return; }
+      el.classList.add('visible');
+      document.getElementById('pts-val').textContent = `${pts} pts`;
+    }
+
+    // Atalho global — precisa estar antes de qualquer função que use $()
+    const $ = id => document.getElementById(id);
+
+    // ═══════════════════════════════════════════════════
+    // 📷  SISTEMA DE FOTO / SELFIE / AVATAR
+    // ═══════════════════════════════════════════════════
+    let fotoBase64    = null;
+    let cameraStream  = null;
+
+    // ── Comprimir imagem para 160×160 JPEG ───────────
+    function comprimirFoto(dataUrl) {
+      return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => {
+          const SIZE = 160;
+          const cv = $('foto-canvas');
+          cv.width = SIZE; cv.height = SIZE;
+          const ctx = cv.getContext('2d');
+          // Crop quadrado centralizado
+          const s  = Math.min(img.width, img.height);
+          const sx = (img.width  - s) / 2;
+          const sy = (img.height - s) / 2;
+          ctx.drawImage(img, sx, sy, s, s, 0, 0, SIZE, SIZE);
+          resolve(cv.toDataURL('image/jpeg', 0.72));
+        };
+        img.onerror = () => resolve(null);
+        img.src = dataUrl;
+      });
+    }
+
+    // ── Renderizar emoji como imagem 160×160 ─────────
+    function emojiParaFoto(emoji) {
+      return new Promise(resolve => {
+        const SIZE = 160;
+        const cv = $('foto-canvas');
+        cv.width = SIZE; cv.height = SIZE;
+        const ctx = cv.getContext('2d');
+        ctx.clearRect(0, 0, SIZE, SIZE);
+        // Fundo gradiente
+        const g = ctx.createRadialGradient(80,80,0, 80,80,80);
+        g.addColorStop(0,'#1E3A5F'); g.addColorStop(1,'#071428');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(80,80,80,0,Math.PI*2); ctx.fill();
+        // Emoji centralizado
+        ctx.font = '90px serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(emoji, 80, 88);
+        resolve(cv.toDataURL('image/jpeg', 0.85));
+      });
+    }
+
+    // ── Mostrar preview da foto ───────────────────────
+    function mostrarPreviewFoto(dataUrl) {
+      fotoBase64 = dataUrl;
+      const img = $('foto-preview-img');
+      const ph  = $('foto-placeholder-icon');
+      img.src = dataUrl;
+      img.style.display = 'block';
+      ph.style.display  = 'none';
+      $('foto-preview').classList.add('tem-foto');
+      $('btn-clear-foto').classList.add('visible');
+      $('avatar-grid').querySelectorAll('.avatar-item').forEach(a => a.classList.remove('selected'));
+    }
+
+    function limparFoto() {
+      fotoBase64 = null;
+      $('foto-preview-img').style.display = 'none';
+      $('foto-placeholder-icon').style.display = 'block';
+      $('foto-preview').classList.remove('tem-foto');
+      $('btn-clear-foto').classList.remove('visible');
+      $('avatar-grid').querySelectorAll('.avatar-item').forEach(a => a.classList.remove('selected'));
+    }
+
+    // ── Câmera (selfie) ──────────────────────────────
+    async function abrirCamera() {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        // Fallback: abrir galeria
+        $('foto-file').click();
+        return;
+      }
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video:{ facingMode:'user', width:{ ideal:300 }, height:{ ideal:300 } },
+          audio:false
+        });
+        $('camera-video').srcObject = cameraStream;
+        $('camera-section').style.display = 'flex';
+        $('foto-btns').style.display = 'none';
+        $('avatar-grid').style.display = 'none';
+      } catch(e) {
+        // Permissão negada → galeria
+        $('foto-file').click();
+      }
+    }
+
+    async function capturarSelfie() {
+      const video = $('camera-video');
+      const SIZE  = 160;
+      const cv    = $('foto-canvas');
+      cv.width = SIZE; cv.height = SIZE;
+      const ctx = cv.getContext('2d');
+      const vw = video.videoWidth, vh = video.videoHeight;
+      const s  = Math.min(vw, vh);
+      const sx = (vw - s)/2, sy = (vh - s)/2;
+      ctx.save(); ctx.scale(-1,1); ctx.translate(-SIZE,0);
+      ctx.drawImage(video, sx, sy, s, s, 0, 0, SIZE, SIZE);
+      ctx.restore();
+      const dataUrl = cv.toDataURL('image/jpeg', 0.75);
+      fecharCamera();
+      mostrarPreviewFoto(dataUrl);
+    }
+
+    function fecharCamera() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+      }
+      $('camera-section').style.display = 'none';
+      $('foto-btns').style.display = 'flex';
+      $('avatar-grid').style.display = 'grid';
+    }
+
+    // ── Galeria de fotos ─────────────────────────────
+    $('foto-file').addEventListener('change', async function() {
+      const file = this.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async ev => {
+        const compressed = await comprimirFoto(ev.target.result);
+        if (compressed) mostrarPreviewFoto(compressed);
+      };
+      reader.readAsDataURL(file);
+      this.value = ''; // reset para permitir mesma foto
+    });
+
+    // ── Avatar emoji ─────────────────────────────────
+    async function selecionarAvatar(el, emoji) {
+      $('avatar-grid').querySelectorAll('.avatar-item').forEach(a => a.classList.remove('selected'));
+      el.classList.add('selected');
+      const dataUrl = await emojiParaFoto(emoji);
+      fotoBase64 = dataUrl;
+      const img = $('foto-preview-img');
+      img.src = dataUrl;
+      img.style.display = 'block';
+      $('foto-placeholder-icon').style.display = 'none';
+      $('foto-preview').classList.add('tem-foto');
+      $('btn-clear-foto').classList.add('visible');
+    }
+
+    // ═══════════════════════════════════════════════════
+    // FIM DO SISTEMA DE FOTO
+    // ═══════════════════════════════════════════════════
+
+    const WORKER_URL = 'wss://showquiz-worker.esdrasjulio.workers.dev';
+    const params = new URLSearchParams(location.search);
+    const ROOM   = params.get('room') || 'SALA1';
+
+    const MARCOS_INFO = {
+      acertos_5:   { emoji:'🎯', titulo:'5 Respostas Certas!',  desc:'Bônus de fase conquistado!' },
+      acertos_10:  { emoji:'⭐', titulo:'10 Respostas Certas!', desc:'Super fase atingida!' },
+      sequencia_3: { emoji:'🔥', titulo:'Sequência de 3!',      desc:'3 acertos seguidos — você é fera!' },
+    };
+
+    let myName    = '';
+    let myId      = null;
+    let myScore   = 0;
+    let myAcertos = 0;
+    let myStreak  = 0;
+    let marcoQueue = [];
+    let ws;
+
+    const screens = document.querySelectorAll('.screen');
+
+    function show(id) {
+      screens.forEach(s => s.classList.remove('active'));
+      $(id).classList.add('active');
+    }
+
+    // ── HUD ────────────────────────────────────────
+    function updateHud() {
+      $('hud-score').textContent   = myScore;
+      $('hud-acertos').textContent = myAcertos;
+      $('hud-streak').textContent  = myStreak;
+      $('hud-streak').classList.toggle('hot', myStreak >= 3);
+    }
+
+    function animateDelta(delta) {
+      const el = $('score-delta');
+      el.textContent = delta > 0 ? `+${delta}` : `${delta}`;
+      el.style.color = delta > 0 ? '#2ECC71' : '#E74C3C';
+      el.classList.remove('pop');
+      void el.offsetWidth;
+      el.classList.add('pop');
+    }
+
+    // ── Marcos ──────────────────────────────────────
+    function exibirMarcos(marcos) {
+      if (!marcos?.length) return;
+      marcoQueue.push(...marcos);
+      if (marcoQueue.length === marcos.length) proximoMarco();
+    }
+
+    function proximoMarco() {
+      if (!marcoQueue.length) return;
+      const info = MARCOS_INFO[marcoQueue.shift()];
+      if (!info) { proximoMarco(); return; }
+      $('marco-emoji').textContent = info.emoji;
+      $('marco-titulo').textContent = info.titulo;
+      $('marco-desc').textContent   = info.desc;
+      $('marco-pts').textContent    = `${myScore} pts total`;
+      $('marco-overlay').classList.add('visible');
+    }
+
+    $('btn-fechar-marco').addEventListener('click', () => {
+      $('marco-overlay').classList.remove('visible');
+      setTimeout(proximoMarco, 300);
+    });
+
+    // ── Opções no celular ────────────────────────────
+    function renderOpcoes(opcoes) {
+      ['A','B','C','D'].forEach(l => {
+        $(`pl-txt-${l}`).textContent = '—';
+        $(`pl-${l}`).style.opacity = '1';
+      });
+      (opcoes||[]).forEach(o => $(`pl-txt-${o.letra}`).textContent = o.texto);
+    }
+
+    // ── Status na tela de pergunta ───────────────────
+    function setStatus(tipo, emoji, txt, sub) {
+      const box = $('status-box');
+      box.className = `${tipo}`;
+      $('status-emoji').textContent = emoji;
+      $('status-txt').textContent   = txt;
+      $('status-sub').textContent   = sub || '';
+
+      const buzzBtn = $('buzz-btn');
+      buzzBtn.classList.toggle('hidden', tipo !== 'buzzer-aberto');
+    }
+
+    // ── Entrada ──────────────────────────────────────
+    $('btn-entrar').addEventListener('click', entrar);
+    $('nome-input').addEventListener('keydown', e => { if(e.key==='Enter') entrar(); });
+
+    function entrar() {
+      const v = $('nome-input').value.trim();
+      if (!v) return;
+      myName = v;
+      $('my-name').textContent = myName;
+      connect();
+    }
+
+    // ── Buzzer ───────────────────────────────────────
+    $('buzz-btn').addEventListener('click', () => {
+      if (ws?.readyState === WebSocket.OPEN)
+        ws.send(JSON.stringify({ type: 'buzz' }));
+    });
+
+    // ── WebSocket ────────────────────────────────────
+    function connect() {
+      $('hud').classList.add('visible');
+      show('screen-wait');
+      ws = new WebSocket(
+        `${WORKER_URL}?room=${encodeURIComponent(ROOM)}&type=player&name=${encodeURIComponent(myName)}`
+      );
+      ws.onopen  = () => $('conn-dot').classList.add('on');
+      ws.onclose = () => { $('conn-dot').classList.remove('on'); setTimeout(connect, 3000); };
+      ws.onmessage = ({ data }) => handle(JSON.parse(data));
+    }
+
+    function handle(msg) {
+      switch (msg.type) {
+
+        case 'welcome':
+          myId = msg.id;
+          if (fotoBase64) {
+            ws.send(JSON.stringify({ type: 'set_foto', foto: fotoBase64 }));
+            $('hud-foto').src = fotoBase64;
+            $('hud-foto').classList.add('visible');
+          }
+          break;
+
+        case 'sync':
+          if (myId) {
+            const me = (msg.state.players||[]).find(p => p.id === myId);
+            if (me) { myScore=me.score; myAcertos=me.acertos; myStreak=me.streak; updateHud(); }
+          }
+          if (msg.state.perguntaAtual) {
+            renderOpcoes(msg.state.perguntaAtual.opcoes);
+            setStatus('aguardando','⏳','Aguardando o anfitrião...','');
+            show('screen-question');
+          }
+          break;
+
+        case 'nova_pergunta':
+          renderOpcoes(msg.opcoes);
+          setStatus('aguardando','⏳','Aguardando o anfitrião...', `Pergunta ${msg.numero} de ${msg.total}`);
+          show('screen-question');
+          setPtsPlayer(20);
+          initPlayerAudio();
+          break;
+
+        case 'buzzer_active':
+          setStatus('buzzer-aberto','🔔','Aperte primeiro!','');
+          stopCdPlayer();
+          setPtsPlayer(20);
+          sfxBuzzerAbreP();
+          break;
+
+        case 'buzz_winner':
+          stopCdPlayer(); setPtsPlayer(null);
+          if (msg.winnerId === myId) {
+            sfxBuzzP();
+            setStatus('minha-vez','🎤','Diga a resposta em voz alta!','');
+          } else {
+            setStatus('travado','🔒',`${msg.winnerName} vai responder!`,'Aguarde a próxima rodada');
+          }
+          break;
+
+        case 'result': {
+          stopCdPlayer(); setPtsPlayer(null);
+          const sou_eu = msg.winnerId === myId;
+          if (sou_eu) {
+            const delta = msg.correct ? 20 : -5;
+            if (msg.correct) { myScore += 20; myAcertos += 1; myStreak += 1; sfxCorretoP(); }
+            else             { myScore = Math.max(0, myScore - 5); myStreak = 0; sfxErradoP(); }
+            updateHud();
+            animateDelta(delta);
+            if (msg.correct && msg.marcos?.length) exibirMarcos(msg.marcos);
+          }
+          if (msg.correct) {
+            setStatus('minha-vez','🎉',
+              sou_eu ? 'Você acertou! +20 pts' : `${msg.winnerName} acertou!`, '');
+          } else {
+            setStatus('travado','😬',
+              sou_eu ? 'Que pena! −5 pts' : `${msg.winnerName} errou…`, '');
+          }
+          break;
+        }
+
+        case 'next_question':
+          stopCdPlayer(); setPtsPlayer(null);
+          setStatus('aguardando','⏳','Próxima pergunta chegando...','');
+          break;
+
+        case 'game_ended':
+          show('screen-wait');
+          $('screen-wait .tit') && ($('screen-wait').querySelector('.tit').textContent = '🏁 Jogo encerrado!');
+          $('screen-wait').querySelector('.sub').textContent = `Sua pontuação: ${myScore} pts`;
+          break;
+      }
+    }
+  </script>
+</body>
+</html>
